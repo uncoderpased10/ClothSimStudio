@@ -1,0 +1,44 @@
+name: Build ClothSimStudio.exe
+
+on:
+  workflow_dispatch:        # allows manual trigger
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure CMake
+        run: >
+          cmake -B build -S . 
+          -G "Visual Studio 17 2022" -A x64
+          -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build Release
+        run: cmake --build build --config Release --parallel
+
+      - name: Assemble release folder
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release
+          Copy-Item "build\Release\ClothSimStudio.exe" "release\"
+          Copy-Item -Recurse "shaders" "release\shaders"
+
+      - name: Compress release folder
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "release\*" `
+                           -DestinationPath "ClothSimStudio-Windows-x64.zip" `
+                           -Force
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ClothSimStudio-Windows-x64
+          path: ClothSimStudio-Windows-x64.zip
+          retention-days: 30
